@@ -17,8 +17,8 @@
 //   4. 아래 GEMINI_API_KEY에 붙여넣기
 //
 // 핀 연결:
-//   GPIO  8 → INMP441 SD  (데이터)
-//   GPIO  9 → INMP441 SCK (클럭)
+//   GPIO  9 → INMP441 SD  (데이터)
+//   GPIO  8 → INMP441 SCK (클럭)
 //   GPIO 10 → INMP441 WS  (채널)
 //   3.3V    → INMP441 VDD
 //   GND     → INMP441 GND + L/R
