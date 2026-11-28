@@ -48,12 +48,15 @@ i2r-05 보드에 i2r-shield-03(마이크, 스피커)을 끼워 한국어로 말�
    arduino-cli compile -b "esp32:esp32:esp32s3:FlashSize=16M,PSRAM=opi,CDCOnBoot=cdc,PartitionScheme=custom" step1
    ```
    llm, llm_action은 컴파일에 몇 분 걸립니다. 백그라운드로 실행합니다.
+   결과의 "최대 16777216 바이트"는 무시합니다. 실제 프로그램 자리(partitions.csv의 app0)는 6MB이니 그 안이면 됩니다.
 4. 업로드는 사용자가 부탁할 때만 합니다. 포트(COM 번호)를 확인하고 `compile` 명령에 `--upload -p COM5`처럼 붙입니다. USB만 꽂으면 자동으로 업로드 모드가 됩니다.
 5. 결과는 시리얼 모니터 115200으로 봅니다 (`arduino-cli monitor -p COM5 -c baudrate=115200`).
 
 Arduino IDE라면: ESP32S3 Dev Module, Flash Size 16MB, Partition Scheme Custom, PSRAM OPI PSRAM, USB CDC On Boot Enabled.
 
 ## 4. 올리기 전에 꼭 할 것
+
+Wi-Fi와 API 키는 **프로그램을 만들 때(컴파일 전에)** 한 번 묻습니다. 환경 만들기(3장)에서는 묻지 않습니다.
 
 - **Wi-Fi**: 예제는 `"i2r"` / `"00000000"` 입니다. 사용자에게 Wi-Fi 이름과 비밀번호를 물어 바꿉니다. 2.4GHz만 됩니다.
 - **Gemini API 키**: `"여기에_API_키_입력"`을 사용자의 키로 바꿉니다. 키가 없으면 https://aistudio.google.com 에서 무료로 받는 방법을 알려 줍니다.
@@ -66,12 +69,14 @@ Arduino IDE라면: ESP32S3 Dev Module, Flash Size 16MB, Partition Scheme Custom,
 ### 5.1 순서
 
 1. 1장 표에서 바탕 예제를 고릅니다. 애매하면 대화만 바꾸는 것은 `llm`, 무엇을 움직이는 것은 `llm_action`.
-2. 바탕 예제 폴더를 **`my_sketches/<새 이름>/` 으로 복사**하고 `.ino` 파일 이름을 폴더 이름과 같게 바꿉니다. `partitions.csv`도 같이 복사합니다.
+2. **`i2r-05/file/chatbot/my_sketches/<새 이름>/`** 폴더를 만들고, 바탕 예제의 **`.ino`와 `partitions.csv` 두 파일만** 복사합니다. `.ino` 이름은 폴더 이름과 같게 바꿉니다 (예: `my_sketches/english_teacher/english_teacher.ino`).
    - 예제 폴더(step1, llm 등)는 고치지 않습니다. 고치면 "최신으로 업데이트"가 막힙니다.
    - `my_sketches/`는 `.gitignore`에 있어서 git에 올라가지 않습니다. API 키를 넣어도 안전합니다.
+   - 파일을 고칠 때 줄바꿈 형식(CRLF/LF)을 원래대로 둡니다.
 3. 바탕 예제를 **처음부터 끝까지 읽고**, 녹음 → STT → LLM → TTS 흐름과 함수 구조는 그대로 둔 채 필요한 곳만 바꿉니다 (5.2).
-4. Wi-Fi, API 키를 넣고(4장) 컴파일합니다. 성공하면 사용자에게 업로드할지 묻습니다.
+4. Wi-Fi, API 키를 넣고(4장) 컴파일합니다. llm 계열은 몇 분 걸리니 **백그라운드로** 실행합니다. 성공하면 사용자에게 업로드할지 묻습니다.
 5. 끝나면 무엇을 바꿨는지 짧게 알려 주고, 다음에 말해 볼 문장 하나를 보여 줍니다.
+   예: "대답을 조금 더 길게, 예문도 하나 알려 주게 해 줘", "SW3 누르면 대화 기록을 지우게 해 줘"
 
 ### 5.2 어디를 고치나 (llm.ino, llm_action.ino)
 
@@ -84,8 +89,14 @@ Arduino IDE라면: ESP32S3 Dev Module, Flash Size 16MB, Partition Scheme Custom,
 | 너무 예민하게 녹음됨 / 말해도 반응 없음 | `VAD_THRESHOLD`(올리면 둔감), `SILENCE_THRESHOLD`, `SILENCE_DURATION_MS` |
 | 최대 녹음 시간 | `MAX_REC_SECONDS` |
 | 음성 출력 언어 (영어 등) | `startTTS()` 안의 주소 `tl=ko` 를 `tl=en` 처럼 |
+| 알아듣는 언어 (영어로 말해도 받아 적기) | `geminiSTT()` 안의 "이 오디오의 한국어 내용을 텍스트로만 출력해줘" 문장 |
+| 오류 때 나오는 안내 음성 | `startTTS()` 안의 `ttsText = "잘 들리지 않았습니다..."` 등 4문장 |
 | Gemini 모델 | `GEMINI_MODEL_STT`, `GEMINI_MODEL_LLM` |
 
+**언어를 바꿀 때 (영어 회화 등)**: TTS는 `tl=` 한 언어 목소리로 대답 전체를 읽습니다. 한국어와 영어를 섞어 대답하면 한쪽이 어색하게 들립니다.
+대답 언어를 하나로 정해 `system_instruction`에 적고, `tl=`, STT 문장, 오류 안내 음성 4문장을 모두 그 언어에 맞춥니다.
+
 - `system_instruction` 문장은 C 문자열 안의 JSON입니다. 큰따옴표는 `\\\"` 로 써야 합니다. llm_action에 있는 모양을 그대로 따라 씁니다.
+- 대화 기록과 사용자 말은 `jsonEscape()`를 거쳐 JSON에 들어갑니다. 요청 JSON에 새 글자를 넣는 코드를 만들면 같은 함수를 씁니다.
 - 동작을 더할 때는 2장 핀 표에서 비어 있는 핀(GPIO 1, 2, 16, 47, 38, I2C)을 쓰고, 무엇이 연결되어 있는지 사용자에게 먼저 묻습니다.
 - Gemini 무료 키는 분당 요청 수가 적습니다. 반복해서 API를 부르는 코드를 만들지 않습니다.

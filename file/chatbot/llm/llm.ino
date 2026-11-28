@@ -311,6 +311,18 @@ String httpsPost(const String &path, const String &bodyHead,
 // ============================================================
 // JSON 문자열에서 특정 키의 문자열 값 추출
 // ============================================================
+// JSON 문자열 안에 넣을 수 있게 특수문자를 바꿈 (따옴표, 역슬래시, 줄바꿈)
+// AI 대답이나 사용자 말에 "..." 나 줄바꿈이 있으면 요청 JSON이 깨지는 것을 막는다
+String jsonEscape(const String &s) {
+  String r = s;
+  r.replace("\\", "\\\\");
+  r.replace("\"", "\\\"");
+  r.replace("\n", " ");
+  r.replace("\r", "");
+  r.replace("\t", " ");
+  return r;
+}
+
 String extractJsonString(const String &json, const String &key) {
   int idx = json.indexOf("\"" + key + "\":");
   if (idx < 0)
@@ -445,16 +457,16 @@ String geminiLLM(const String &userText) {
   // 이전 대화 기록 추가
   for (int i = 0; i < historyCount; i++) {
     body += "{\"role\":\"user\",\"parts\":[{\"text\":\"";
-    body += history[i].user;
+    body += jsonEscape(history[i].user);
     body += "\"}]},";
     body += "{\"role\":\"model\",\"parts\":[{\"text\":\"";
-    body += history[i].assistant;
+    body += jsonEscape(history[i].assistant);
     body += "\"}]},";
   }
 
   // 현재 질문 추가
   body += "{\"role\":\"user\",\"parts\":[{\"text\":\"";
-  body += userText;
+  body += jsonEscape(userText);
   body += "\"}]}";
   body += "]}";
 
