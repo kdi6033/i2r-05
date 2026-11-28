@@ -24,22 +24,23 @@ i2r-05 보드를 활용하여 기본적인 하드웨어 이해부터 실습을 �
 
 ## ✅ 2. 🤖 AI로 코드 자동 생성
 
-**코딩 경험 없어도 됩니다!**
+<div align="center">
+  <img src="https://raw.githubusercontent.com/kdi6033/i2r/main/images/claude-code-flow.svg" alt="Claude Code로 i2r 기기 AI 자동 코딩하기: 1. 처음 시작할 때 'https://github.com/kdi6033/i2r 읽고 i2r 개발을 도와줘' → 2. 새 기능이 나왔을 때 '저장소를 최신으로 업데이트해 줘' → 그다음부터는 말(음성·글)만 하면 AI가 코드 작성·컴파일·업로드까지 자동 실행" width="780" />
+</div>
 
-1. [claude.ai](https://claude.ai) 접속
-2. 채팅창에 아래 붙여넣기:
+VS Code에 Claude Code 확장을 설치하고, 빈 폴더를 연 뒤 Claude에게 아래처럼 말합니다.
+
+**1. 처음 시작할 때**
 ```
-https://raw.githubusercontent.com/kdi6033/i2r-05/main/CLAUDE.md
-읽고 [원하는 동작을 한국어로 설명]
+https://github.com/kdi6033/i2r 읽고 i2r 개발을 도와줘
 ```
 
-**예시:**
-- `DHT11로 습도 측정하고 40% 넘으면 부져 울려줘`
-- `온도 30도 넘으면 부저 울려줘`
-- `스위치 누르면 LED 켜줘`  
-- `WiFi 연결하고 MQTT로 센서 데이터 보내줘`
+**2. 새 기능이 나왔을 때** (처음 열었던 폴더에서)
+```
+저장소를 최신으로 업데이트해 줘
+```
 
-→ 완성 코드 복사 → Arduino IDE 붙여넣기 → 업로드
+그다음부터는 원하는 동작을 한 문장으로 말하면 Claude가 코드 작성, 컴파일, 업로드까지 직접 합니다. 자세한 설명은 [i2r-plc 방법 A](https://github.com/kdi6033/i2r-plc#-%EB%B0%A9%EB%B2%95-a-claude-code%EB%A1%9C-%ED%95%98%EA%B8%B0-%EC%A4%91%EA%B8%89%EC%9A%A9-ai%EA%B0%80-%EC%97%85%EB%A1%9C%EB%93%9C%EA%B9%8C%EC%A7%80)를 보세요.
 
 ## ✅ 3. i2r-05 보드 사양
 
