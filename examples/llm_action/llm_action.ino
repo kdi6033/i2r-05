@@ -32,6 +32,11 @@
 #define GEMINI_MODEL_STT "gemini-2.5-flash" // STT용
 #define GEMINI_MODEL_LLM "gemini-2.5-flash" // LLM 대화용
 
+// ── API 오류 재시도 (429 사용량 초과, 503 서버 혼잡) ─────────
+// 안내: docs/api-limit.md
+#define API_RETRY_COUNT 3
+#define API_RETRY_DELAY_MS 1500
+
 // ── 마이크 핀 (INMP441) ──────────────────────────────────────
 #define MIC_SD 9
 #define MIC_SCK 8
@@ -362,18 +367,59 @@ String geminiSTT(size_t b64Len) {
                 "설명 없이 말한 내용만.\"}]"
                 "}]}";
 
-  String body = httpsPost(path, head, b64Buf, b64Len, tail);
-  if (body.length() == 0)
-    return "[인식 실패]";
+  for (int attempt = 1; attempt <= API_RETRY_COUNT; attempt++) {
+    String body = httpsPost(path, head, b64Buf, b64Len, tail);
+    if (body.length() == 0) {
+      if (attempt < API_RETRY_COUNT) {
+        Serial.printf("[STT] 전송 실패. %dms 후 재시도 (%d/%d)...\n", API_RETRY_DELAY_MS, attempt, API_RETRY_COUNT);
+        delay(API_RETRY_DELAY_MS);
+        continue;
+      }
+      return "[인식 실패]";
+    }
 
-  String text = extractJsonString(body, "text");
-  if (text.length() == 0) {
-    Serial.println("[STT] 인식 실패 (응답에 text 없음)");
-    Serial.println("[STT] RAW 응답: " + body.substring(0, 500)); // 에러 원인 파악을 위해 추가
-    return "[인식 실패]";
+    if (body.indexOf("\"error\":") >= 0) {
+      if (body.indexOf("RESOURCE_EXHAUSTED") >= 0 || body.indexOf("429") >= 0) {
+        Serial.println("[STT] 할당량 초과 에러(429) 감지");
+        if (attempt < API_RETRY_COUNT) {
+          Serial.printf("[STT] 429 할당량 초과. 3초 후 재시도 (%d/%d)...\n", attempt, API_RETRY_COUNT);
+          delay(3000);
+          continue;
+        }
+        return "[할당량 초과]";
+      } else if (body.indexOf("UNAVAILABLE") >= 0 || body.indexOf("503") >= 0) {
+        Serial.println("[STT] 서버 일시적 과부하 에러(503) 감지");
+        if (attempt < API_RETRY_COUNT) {
+          Serial.printf("[STT] 503 서버 과부하. 3초 후 재시도 (%d/%d)...\n", attempt, API_RETRY_COUNT);
+          delay(3000);
+          continue;
+        }
+        return "[서버 과부하]";
+      } else {
+        Serial.println("[STT] API 에러 응답 수신");
+        Serial.println("[STT] RAW: " + body.substring(0, 500));
+        if (attempt < API_RETRY_COUNT) {
+          delay(API_RETRY_DELAY_MS);
+          continue;
+        }
+        return "[인식 실패]";
+      }
+    }
+
+    String text = extractJsonString(body, "text");
+    if (text.length() == 0) {
+      Serial.println("[STT] 인식 실패 (응답에 text 없음)");
+      Serial.println("[STT] RAW 응답: " + body.substring(0, 500));
+      if (attempt < API_RETRY_COUNT) {
+        delay(API_RETRY_DELAY_MS);
+        continue;
+      }
+      return "[인식 실패]";
+    }
+    text.trim();
+    return text;
   }
-  text.trim();
-  return text;
+  return "[인식 실패]";
 }
 
 // ============================================================
@@ -414,15 +460,57 @@ String geminiLLM(const String &userText) {
   body += "\"}]}";
   body += "]}";
 
-  String response = httpsPost(path, body, nullptr, 0, "");
-  if (response.length() == 0)
-    return "[응답 실패]";
+  String answer = "";
+  for (int attempt = 1; attempt <= API_RETRY_COUNT; attempt++) {
+    String response = httpsPost(path, body, nullptr, 0, "");
+    if (response.length() == 0) {
+      if (attempt < API_RETRY_COUNT) {
+        Serial.printf("[LLM] 전송 실패. %dms 후 재시도 (%d/%d)...\n", API_RETRY_DELAY_MS, attempt, API_RETRY_COUNT);
+        delay(API_RETRY_DELAY_MS);
+        continue;
+      }
+      return "[응답 실패]";
+    }
 
-  String answer = extractJsonString(response, "text");
-  if (answer.length() == 0) {
-    Serial.println("[LLM] 응답 파싱 실패");
-    Serial.println("[LLM] RAW: " + response.substring(0, 500));
-    return "[응답 실패]";
+    if (response.indexOf("\"error\":") >= 0) {
+      if (response.indexOf("RESOURCE_EXHAUSTED") >= 0 || response.indexOf("429") >= 0) {
+        Serial.println("[LLM] 할당량 초과 에러(429) 감지");
+        if (attempt < API_RETRY_COUNT) {
+          Serial.printf("[LLM] 429 할당량 초과. 3초 후 재시도 (%d/%d)...\n", attempt, API_RETRY_COUNT);
+          delay(3000);
+          continue;
+        }
+        return "[할당량 초과]";
+      } else if (response.indexOf("UNAVAILABLE") >= 0 || response.indexOf("503") >= 0) {
+        Serial.println("[LLM] 서버 일시적 과부하 에러(503) 감지");
+        if (attempt < API_RETRY_COUNT) {
+          Serial.printf("[LLM] 503 서버 과부하. 3초 후 재시도 (%d/%d)...\n", attempt, API_RETRY_COUNT);
+          delay(3000);
+          continue;
+        }
+        return "[서버 과부하]";
+      } else {
+        Serial.println("[LLM] API 에러 응답 수신");
+        Serial.println("[LLM] RAW: " + response.substring(0, 500));
+        if (attempt < API_RETRY_COUNT) {
+          delay(API_RETRY_DELAY_MS);
+          continue;
+        }
+        return "[응답 실패]";
+      }
+    }
+
+    answer = extractJsonString(response, "text");
+    if (answer.length() == 0) {
+      Serial.println("[LLM] 응답 파싱 실패");
+      Serial.println("[LLM] RAW: " + response.substring(0, 500));
+      if (attempt < API_RETRY_COUNT) {
+        delay(API_RETRY_DELAY_MS);
+        continue;
+      }
+      return "[응답 실패]";
+    }
+    break;
   }
   answer.trim();
 
@@ -479,19 +567,26 @@ String urlEncode(const String &text) {
 // ⑤ TTS 재생 시작 (논블로킹)
 // ============================================================
 void startTTS(const String &text) {
-  if (text == "[인식 실패]" || text == "[응답 실패]" ||
-      text.startsWith("[오류]")) {
-    Serial.println("[TTS] 건너뜀");
-    state = IDLE;
-    return;
+  String ttsText = text;
+
+  // 오류는 소리로 알려 줍니다 (문구는 llm.ino와 같음, docs/api-limit.md 1장)
+  if (text == "[인식 실패]") {
+    ttsText = "잘 들리지 않았습니다. 다시 말씀해 주세요.";
+  } else if (text == "[할당량 초과]") {
+    ttsText = "API 사용량이 초과되었습니다. 잠시 후에 다시 대화해 주세요.";
+  } else if (text == "[서버 과부하]") {
+    ttsText = "서버가 혼잡합니다. 잠시 후에 다시 시도해 주세요.";
+  } else if (text == "[응답 실패]" || text.startsWith("[오류]")) {
+    ttsText = "죄송합니다. 오류가 발생하여 응답을 받을 수 없습니다.";
   }
+
   // Google TTS (메모리를 아끼기 위해 http 사용)
   // ※ 주의: 공식 Cloud TTS API 가 아니라 구글 번역기가 쓰는 "비공식" 주소이고, 암호화 없는 http 로 호출한다.
   //   구글이 사전 예고 없이 막거나 바꿀 수 있어서, 갑자기 소리가 안 나면 이 주소 문제일 수 있다.
   String url = "http://translate.google.com/translate_tts"
                "?ie=UTF-8&client=tw-ob&tl=ko&q=" +
-               urlEncode(text);
-  Serial.println("[TTS] 🔊 음성 출력 시작 (Google 서버 접속 중...)");
+               urlEncode(ttsText);
+  Serial.printf("[TTS] 🔊 음성 출력 시작: \"%s\" (Google 서버 접속 중...)\n", ttsText.c_str());
   audio.connecttohost(url.c_str());
   Serial.println("[TTS] ✅ 서버 접속 완료, 스트리밍을 시작합니다!");
   ttsActive = true;
@@ -608,6 +703,12 @@ void loop() {
     if (userText == "[인식 실패]") {
       Serial.println("[안내] 잘못 들었습니다. 다시 말씀을 기다립니다...");
       state = RECORDING; // 즉시 다시 마이크 대기 모드로
+      break;
+    }
+    if (userText == "[할당량 초과]" || userText == "[서버 과부하]") {
+      Serial.println("[안내] API 오류입니다. 오류 음성을 안내합니다. (docs/api-limit.md)");
+      delay(500);
+      startTTS(userText);
       break;
     }
 

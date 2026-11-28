@@ -1,4 +1,9 @@
 # i2r-05 CLAUDE.md
+
+> **폴더 구조** (i2r-plc, otto와 같음): `examples/` 예제 원본, `my_sketches/` 내가 만든 프로그램(git 제외), `docs/` 설명 문서.
+> **AI 챗봇 키트(i2r-shield-03, Gemini, step1~3, llm)** 작업이면 이 파일 대신 [docs/chatbot.md](docs/chatbot.md)를 먼저 읽습니다. API 사용량 초과(429)는 [docs/api-limit.md](docs/api-limit.md).
+> 이 파일 아래 내용은 i2r-05 보드 + Shield V1(학습용 확장보드) 안내입니다.
+
 # Claude AI 전용 개발 도우미 — i2r-05 보드 전체 가이드
 #
 # ✅ 사용법 (claude.ai 채팅창에 아래처럼 입력):

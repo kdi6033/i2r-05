@@ -207,7 +207,8 @@ void listModels() {
 }
 
 // ============================================================
-String geminiSTT(size_t b64Len) {
+// Gemini에 한 번 보내기. 오류면 [할당량 초과], [서버 과부하], [오류] ... 를 돌려줌
+String geminiSTTOnce(size_t b64Len) {
   Serial.println("[STT] Gemini API 전송 중...");
 
   NetworkClientSecure client;
@@ -264,6 +265,15 @@ String geminiSTT(size_t b64Len) {
 
   Serial.println("[DEBUG] 바디: " + body.substring(0, 400)); // 바디 내용 확인
 
+  // API 오류 확인 (429 사용량 초과, 503 서버 혼잡)
+  if (body.indexOf("\"error\"") >= 0) {
+    if (body.indexOf("RESOURCE_EXHAUSTED") >= 0 || body.indexOf("429") >= 0)
+      return "[할당량 초과]";
+    if (body.indexOf("UNAVAILABLE") >= 0 || body.indexOf("503") >= 0)
+      return "[서버 과부하]";
+    return "[응답 실패]";
+  }
+
   // JSON 파싱: Gemini 2.5는 "text": "값" (공백 포함) 형식
   // "text":"값" 또는 "text": "값" 모두 처리
   int idx = body.indexOf("\"text\":");
@@ -279,6 +289,43 @@ String geminiSTT(size_t b64Len) {
   if (quoteEnd < 0)
     return "[인식 실패]";
   return body.substring(quoteStart, quoteEnd);
+}
+
+// ============================================================
+// 오류면 최대 3번 다시 시도 (llm, llm_action과 같은 방식)
+// 안내: docs/api-limit.md
+// ============================================================
+#define API_RETRY_COUNT 3
+
+String geminiSTT(size_t b64Len) {
+  String text;
+  for (int attempt = 1; attempt <= API_RETRY_COUNT; attempt++) {
+    text = geminiSTTOnce(b64Len);
+    bool busy = (text == "[할당량 초과]" || text == "[서버 과부하]");
+    bool netFail = text.startsWith("[오류]");
+    if (!busy && !netFail)
+      return text;
+    if (attempt < API_RETRY_COUNT) {
+      int waitMs = busy ? 3000 : 1500;
+      Serial.printf("[STT] %s %dms 후 재시도 (%d/%d)...\n", text.c_str(), waitMs,
+                    attempt, API_RETRY_COUNT);
+      delay(waitMs);
+    }
+  }
+  return text;
+}
+
+// 오류 표시 → 안내 문구 (llm, llm_action이 소리로 말하는 문구와 같음)
+String friendlyText(const String &text) {
+  if (text == "[인식 실패]")
+    return "잘 들리지 않았습니다. 다시 말씀해 주세요.";
+  if (text == "[할당량 초과]")
+    return "API 사용량이 초과되었습니다. 잠시 후에 다시 대화해 주세요.";
+  if (text == "[서버 과부하]")
+    return "서버가 혼잡합니다. 잠시 후에 다시 시도해 주세요.";
+  if (text == "[응답 실패]" || text.startsWith("[오류]"))
+    return "죄송합니다. 오류가 발생하여 응답을 받을 수 없습니다.";
+  return text;
 }
 
 // ============================================================
@@ -345,7 +392,7 @@ void loop() {
 
     Serial.println("──────────────────────────────");
     Serial.print("[인식 결과] ");
-    Serial.println(text);
+    Serial.println(friendlyText(text));
     Serial.println("──────────────────────────────");
     Serial.println("Enter 키를 누르면 다시 녹음합니다...");
   }

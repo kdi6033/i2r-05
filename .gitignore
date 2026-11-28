@@ -1,2 +1,10 @@
 # 사용자가 만든 프로그램 (API 키가 들어갈 수 있음, 올리지 않음)
-my_sketches/
+my_sketches/*
+!my_sketches/README.md
+
+# 빌드 결과물
+build/
+**/build/
+*.bin
+*.elf
+*.map

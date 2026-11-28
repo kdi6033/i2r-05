@@ -59,8 +59,41 @@ void loop() {
   }
 }
 
-// ── 3. 구글 AI에게 질문하고 답변 받는 함수 ──────────────────
+// ── 3. 구글 AI에게 질문하기 (오류면 최대 3번 다시 시도) ────────
+// 429(사용량 초과), 503(서버 혼잡)은 llm, llm_action과 같은 방식으로 처리합니다.
+// 안내: docs/api-limit.md
+#define API_RETRY_COUNT 3
+
 void askGoogleAI(String question) {
+  String result;
+  for (int attempt = 1; attempt <= API_RETRY_COUNT; attempt++) {
+    result = askGoogleAIOnce(question);
+    if (result == "OK")
+      return;
+    bool busy = (result == "[할당량 초과]" || result == "[서버 과부하]");
+    if (!busy && !result.startsWith("[오류]"))
+      break; // 다시 해도 안 되는 오류
+    if (attempt < API_RETRY_COUNT) {
+      int waitMs = busy ? 3000 : 1500;
+      Serial.printf("⏳ %s %dms 후 다시 시도 (%d/%d)...\n", result.c_str(), waitMs,
+                    attempt, API_RETRY_COUNT);
+      delay(waitMs);
+    }
+  }
+
+  // 오류 안내 (llm, llm_action이 소리로 말하는 문구와 같음)
+  Serial.println();
+  if (result == "[할당량 초과]")
+    Serial.println("❌ API 사용량이 초과되었습니다. 잠시 후에 다시 대화해 주세요.");
+  else if (result == "[서버 과부하]")
+    Serial.println("❌ 서버가 혼잡합니다. 잠시 후에 다시 시도해 주세요.");
+  else
+    Serial.println("❌ 죄송합니다. 오류가 발생하여 응답을 받을 수 없습니다.");
+}
+
+// ── 4. 구글 AI에게 한 번 질문하고 답변 받는 함수 ──────────────
+// 성공하면 "OK", 실패하면 [할당량 초과], [서버 과부하], [응답 실패], [오류] 를 돌려줍니다.
+String askGoogleAIOnce(String question) {
   Serial.println("\n[2단계] 구글 AI에게 질문 전송 중...");
   Serial.println("나의 질문: " + question);
 
@@ -71,7 +104,7 @@ void askGoogleAI(String question) {
   // 구글 서버에 접속 (포트 443은 HTTPS 기본 포트입니다)
   if (!client.connect("generativelanguage.googleapis.com", 443)) {
     Serial.println("❌ 구글 서버 접속 실패!");
-    return;
+    return "[오류]";
   }
 
   // JSON 오류 방지를 위해 입력된 질문 안의 따옴표(")를 작은따옴표(')로
@@ -113,7 +146,15 @@ void askGoogleAI(String question) {
   // 통신 끝! 전화 끊기
   client.stop();
 
-  // ── 4. 받은 답변에서 필요한 '글자'만 쏙 뽑아내기 (파싱) ──────
+  // 구글이 오류를 보냈는지 먼저 확인합니다.
+  if (response.indexOf("\"error\"") >= 0) {
+    if (response.indexOf("RESOURCE_EXHAUSTED") >= 0 || response.indexOf("429") >= 0)
+      return "[할당량 초과]";
+    if (response.indexOf("UNAVAILABLE") >= 0 || response.indexOf("503") >= 0)
+      return "[서버 과부하]";
+  }
+
+  // ── 5. 받은 답변에서 필요한 '글자'만 쏙 뽑아내기 (파싱) ──────
   // 구글은 복잡한 괄호 형태(JSON)로 답변을 줍니다. 우리는 거기서 "text": 옆에
   // 있는 글자만 찾습니다.
   int textStartIndex = response.indexOf("\"text\": \"");
@@ -132,9 +173,11 @@ void askGoogleAI(String question) {
     Serial.println("--------------------------------------------------");
     Serial.println(finalAnswer);
     Serial.println("--------------------------------------------------");
-  } else {
-    // 만약 에러가 났다면 구글이 보낸 원본 메시지를 보여줍니다.
-    Serial.println("\n❌ 답변을 찾을 수 없습니다. 구글 서버 메시지:");
-    Serial.println(response);
+    return "OK";
   }
+
+  // 만약 에러가 났다면 구글이 보낸 원본 메시지를 보여줍니다.
+  Serial.println("\n❌ 답변을 찾을 수 없습니다. 구글 서버 메시지:");
+  Serial.println(response);
+  return "[응답 실패]";
 }

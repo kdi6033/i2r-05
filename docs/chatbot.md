@@ -3,10 +3,18 @@
 i2r-05 보드에 i2r-shield-03(마이크, 스피커)을 끼워 한국어로 말하고 듣는 챗봇을 만드는 예제 모음입니다.
 설명과 사진: https://github.com/kdi6033/i2r-05#-4-i2r-shield-03--google-llm-연동-physical-ai-챗봇-
 
+폴더 구조 (i2r-plc, otto와 같음):
+
+| 폴더 | 내용 |
+|---|---|
+| `examples/` | 예제 원본 (고치지 않음) |
+| `my_sketches/` | 내가 만든 프로그램 (git에 올라가지 않음, API 키 넣어도 안전) |
+| `docs/` | 설명 문서 (이 파일, [api-limit.md](api-limit.md) 사용량 초과 안내 등) |
+
 사용자는 학생과 초보자입니다. 한국어로 짧고 쉽게 말합니다.
 사용자가 챗봇을 자기 마음대로 바꾸고 싶어 하면 **이 파일의 5장 "내 프로그램 만들기"** 를 따릅니다.
 
-## 1. 예제
+## 1. 예제 (`examples/`)
 
 | 폴더 | 하는 일 | 이럴 때 바탕으로 씀 |
 |---|---|---|
@@ -45,7 +53,7 @@ i2r-05 보드에 i2r-shield-03(마이크, 스피커)을 끼워 한국어로 말�
    ```
 3. 컴파일 확인 (각 예제 폴더의 partitions.csv를 씁니다):
    ```
-   arduino-cli compile -b "esp32:esp32:esp32s3:FlashSize=16M,PSRAM=opi,CDCOnBoot=cdc,PartitionScheme=custom" step1
+   arduino-cli compile -b "esp32:esp32:esp32s3:FlashSize=16M,PSRAM=opi,CDCOnBoot=cdc,PartitionScheme=custom" examples/step1
    ```
    llm, llm_action은 컴파일에 몇 분 걸립니다. 백그라운드로 실행합니다.
    결과의 "최대 16777216 바이트"는 무시합니다. 실제 프로그램 자리(partitions.csv의 app0)는 6MB이니 그 안이면 됩니다.
@@ -62,15 +70,15 @@ Wi-Fi와 API 키는 **프로그램을 만들 때(컴파일 전에)** 한 번 묻
 - **Gemini API 키**: `"여기에_API_키_입력"`을 사용자의 키로 바꿉니다. 키가 없으면 https://aistudio.google.com 에서 무료로 받는 방법을 알려 줍니다.
   - **키가 들어간 파일은 절대 git commit, push 하지 않습니다.** 키가 공개되면 남이 쓸 수 있습니다.
   - 키를 채팅에 적어 달라고 하지 말고, 사용자가 직접 파일에 붙여 넣게 해도 됩니다.
-- 429 오류(사용량 초과)와 주변 소음 때문에 저절로 녹음되는 문제는 [llm/README_STUDENT.md](llm/README_STUDENT.md)를 봅니다.
+- 429 오류(사용량 초과)와 주변 소음 때문에 저절로 녹음되는 문제는 [docs/api-limit.md](api-limit.md)를 봅니다. Gemini를 쓰는 예제(step1, step2, llm, llm_action)는 429, 503 오류를 모두 같은 방식(3번 재시도, 같은 안내 문구)으로 처리합니다.
 
 ## 5. 내 프로그램 만들기 (사용자가 원하는 대로 바꾸기)
 
 ### 5.1 순서
 
 1. 1장 표에서 바탕 예제를 고릅니다. 애매하면 대화만 바꾸는 것은 `llm`, 무엇을 움직이는 것은 `llm_action`.
-2. **`i2r-05/file/chatbot/my_sketches/<새 이름>/`** 폴더를 만들고, 바탕 예제의 **`.ino`와 `partitions.csv` 두 파일만** 복사합니다. `.ino` 이름은 폴더 이름과 같게 바꿉니다 (예: `my_sketches/english_teacher/english_teacher.ino`).
-   - 예제 폴더(step1, llm 등)는 고치지 않습니다. 고치면 "최신으로 업데이트"가 막힙니다.
+2. **`i2r-05/my_sketches/<새 이름>/`** 폴더를 만들고, 바탕 예제의 **`.ino`와 `partitions.csv` 두 파일만** 복사합니다. `.ino` 이름은 폴더 이름과 같게 바꿉니다 (예: `my_sketches/english_teacher/english_teacher.ino`).
+   - 예제 폴더(`examples/` 의 step1, llm 등)는 고치지 않습니다. 고치면 "최신으로 업데이트"가 막힙니다.
    - `my_sketches/`는 `.gitignore`에 있어서 git에 올라가지 않습니다. API 키를 넣어도 안전합니다.
    - 파일을 고칠 때 줄바꿈 형식(CRLF/LF)을 원래대로 둡니다.
 3. 바탕 예제를 **처음부터 끝까지 읽고**, 녹음 → STT → LLM → TTS 흐름과 함수 구조는 그대로 둔 채 필요한 곳만 바꿉니다 (5.2).
