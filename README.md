@@ -731,7 +731,7 @@ API 키 클릭
 // ============================================================
 // step1.ino - 음성인식(STT) 교육용 데모
 // 보드    : i2r-05 (ESP32-S3-WROOM-1-N16R8)
-// STT     : Google Gemini 1.5 Flash API
+// STT     : Google Gemini 2.5 Flash API (gemini-2.5-flash)
 //           (무료 API 키 - https://aistudio.google.com)
 //
 // 동작 원리:
@@ -764,8 +764,7 @@ API 키 클릭
 #define WIFI_PASSWORD "00000000"
 
 // ── Gemini API 키 (aistudio.google.com 에서 무료 발급) ────
-// #define GEMINI_API_KEY "여기에_API_키_입력"
-// (발급받은 키는 아래 줄의 큰따옴표 안에 넣으세요. 키는 절대 공개 저장소에 올리지 마세요)
+// 발급받은 키를 아래 큰따옴표 안에 넣으세요. 키는 절대 공개 저장소에 올리지 마세요.
 #define GEMINI_API_KEY "여기에_API_키_입력"
 
 // ── 마이크 핀 ──────────────────────────────────────────────
@@ -777,6 +776,7 @@ API 키 클릭
 #define SAMPLE_RATE 16000
 #define REC_SECONDS 2                            // 2초 (할당량 절약)
 #define PCM_SIZE (SAMPLE_RATE * REC_SECONDS * 2) // 64,000 bytes
+
 #define WAV_SIZE (PCM_SIZE + 44)                 // + WAV 헤더
 #define B64_SIZE (WAV_SIZE * 4 / 3 + 8)          // Base64 크기
 
@@ -843,16 +843,32 @@ void recordAudio() {
   uint32_t written = 0;
   uint8_t *pcmPtr = wavBuf + 44; // 헤더 다음부터 PCM 기록
 
+  int16_t peakMin = 0, peakMax = 0;
+  uint32_t nonZeroCount = 0, totalSamples = 0;
+
   while (written < PCM_SIZE) {
     size_t bytesRead = 0;
-    i2s_read(I2S_NUM_1, raw, sizeof(raw), &bytesRead, portMAX_DELAY);
+    esp_err_t err = i2s_read(I2S_NUM_1, raw, sizeof(raw), &bytesRead, portMAX_DELAY);
+    if (err != ESP_OK) {
+      Serial.printf("[경고] i2s_read 오류: %d\n", err);
+    }
     for (int i = 0; i < (int)(bytesRead / 4) && written < PCM_SIZE; i++) {
       int16_t sample = (int16_t)(raw[i] >> 14); // 32bit → 16bit
       memcpy(pcmPtr + written, &sample, 2);
       written += 2;
+
+      totalSamples++;
+      if (sample != 0) nonZeroCount++;
+      if (sample < peakMin) peakMin = sample;
+      if (sample > peakMax) peakMax = sample;
     }
   }
   Serial.println("[녹음] ⬛ 완료!");
+  Serial.printf("[디버그] 샘플 진폭 범위: %d ~ %d, 0이 아닌 샘플: %u/%u\n",
+                peakMin, peakMax, nonZeroCount, totalSamples);
+  if (peakMax == 0 && peakMin == 0) {
+    Serial.println("[경고] 녹음된 데이터가 전부 0입니다. 마이크 배선/전원을 확인하세요.");
+  }
 }
 
 // ============================================================
@@ -1064,7 +1080,6 @@ void loop() {
     Serial.println("Enter 키를 누르면 다시 녹음합니다...");
   }
 }
-
 ```
 </details>
 
@@ -1092,7 +1107,7 @@ void loop() {
 const char *ssid = "i2r";
 const char *password = "00000000";
 const char *gemini_api_key =
-    "여기에_API_키_입력"; // 무료 발급받은 키
+  "여기에_API_키_입력"; // 무료 발급받은 키
 
 // ── 2. 초기 설정 (보드를 켜면 한 번만 실행됨) ────────────────
 void setup() {
@@ -1213,7 +1228,6 @@ void askGoogleAI(String question) {
     Serial.println(response);
   }
 }
-
 ```
 </details>
 
@@ -1294,6 +1308,9 @@ void speakKorean(const String &text) {
 
   String encoded = urlEncode(text);
   // Google Translate TTS (무료, 짧은 문장 지원)
+  // ※ 주의: 공식 Cloud TTS API 가 아니라 구글 번역기가 쓰는 "비공식" 주소이고, 암호화 없는 http 로 호출한다.
+  //   구글이 사전 예고 없이 막거나 바꿀 수 있어서, 갑자기 소리가 안 나면 이 주소 문제일 수 있다.
+  //   (오래 쓸 제품은 공식 Google Cloud Text-to-Speech API 를 쓰는 것이 안전하다)
   String url = "http://translate.google.com/translate_tts"
                "?ie=UTF-8&client=tw-ob&tl=ko&q=" +
                encoded;
@@ -1427,7 +1444,6 @@ void audio_eof_mp3(const char *info) { Serial.println("[Audio] 재생 완료"); 
 void audio_showstation(const char *info) {
   Serial.printf("[Station] %s\n", info);
 }
-
 ```
 </details>
 
@@ -1503,10 +1519,11 @@ void audio_showstation(const char *info) {
 #define WIFI_PASSWORD "00000000"
 
 // ── Gemini API ────────────────────────────────────────────────
-#define GEMINI_API_KEY "******"
+#define GEMINI_API_KEY "여기에_API_키_입력"
 #define GEMINI_HOST "generativelanguage.googleapis.com"
 #define GEMINI_MODEL_STT "gemini-2.5-flash" // STT용
 #define GEMINI_MODEL_LLM "gemini-2.5-flash" // LLM 대화용
+
 
 #define API_RETRY_COUNT 3
 #define API_RETRY_DELAY_MS 1500
@@ -1786,6 +1803,18 @@ String httpsPost(const String &path, const String &bodyHead,
 // ============================================================
 // JSON 문자열에서 특정 키의 문자열 값 추출
 // ============================================================
+// JSON 문자열 안에 넣을 수 있게 특수문자를 바꿈 (따옴표, 역슬래시, 줄바꿈)
+// AI 대답이나 사용자 말에 "..." 나 줄바꿈이 있으면 요청 JSON이 깨지는 것을 막는다
+String jsonEscape(const String &s) {
+  String r = s;
+  r.replace("\\", "\\\\");
+  r.replace("\"", "\\\"");
+  r.replace("\n", " ");
+  r.replace("\r", "");
+  r.replace("\t", " ");
+  return r;
+}
+
 String extractJsonString(const String &json, const String &key) {
   int idx = json.indexOf("\"" + key + "\":");
   if (idx < 0)
@@ -1920,16 +1949,16 @@ String geminiLLM(const String &userText) {
   // 이전 대화 기록 추가
   for (int i = 0; i < historyCount; i++) {
     body += "{\"role\":\"user\",\"parts\":[{\"text\":\"";
-    body += history[i].user;
+    body += jsonEscape(history[i].user);
     body += "\"}]},";
     body += "{\"role\":\"model\",\"parts\":[{\"text\":\"";
-    body += history[i].assistant;
+    body += jsonEscape(history[i].assistant);
     body += "\"}]},";
   }
 
   // 현재 질문 추가
   body += "{\"role\":\"user\",\"parts\":[{\"text\":\"";
-  body += userText;
+  body += jsonEscape(userText);
   body += "\"}]}";
   body += "]}";
 
@@ -2041,6 +2070,8 @@ void startTTS(const String &text) {
   }
 
   // Google TTS (메모리를 아끼기 위해 http 사용)
+  // ※ 주의: 공식 Cloud TTS API 가 아니라 구글 번역기가 쓰는 "비공식" 주소이고, 암호화 없는 http 로 호출한다.
+  //   구글이 사전 예고 없이 막거나 바꿀 수 있어서, 갑자기 소리가 안 나면 이 주소 문제일 수 있다.
   String url = "http://translate.google.com/translate_tts"
                "?ie=UTF-8&client=tw-ob&tl=ko&q=" +
                urlEncode(ttsText);
@@ -2271,8 +2302,6 @@ void audio_eof_mp3(const char *info) {
 void audio_info(const char *info) {
   Serial.printf("[Audio] %s\n", info);  // 문제 파악을 위해 로그 활성화
 }
-
-
 ```
 </details>
 ---
