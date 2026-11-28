@@ -40,7 +40,7 @@ https://github.com/kdi6033/i2r 읽고 i2r 개발을 도와줘
 저장소를 최신으로 업데이트해 줘
 ```
 
-그다음부터는 원하는 동작을 한 문장으로 말하면 Claude가 코드 작성, 컴파일, 업로드까지 직접 합니다. 자세한 설명은 [i2r-plc 방법 A](https://github.com/kdi6033/i2r-plc#-%EB%B0%A9%EB%B2%95-a-claude-code%EB%A1%9C-%ED%95%98%EA%B8%B0-%EC%A4%91%EA%B8%89%EC%9A%A9-ai%EA%B0%80-%EC%97%85%EB%A1%9C%EB%93%9C%EA%B9%8C%EC%A7%80)를 보세요.
+그다음부터는 원하는 동작을 한 문장으로 말하면 Claude가 코드 작성, 컴파일, 업로드까지 직접 합니다.
 
 ## ✅ 3. i2r-05 보드 사양
 
