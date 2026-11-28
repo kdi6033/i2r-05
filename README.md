@@ -287,6 +287,14 @@ void flowingEffect() {
 
 ## ✅ 4. i2r-shield-03 ( Google LLM 연동 Physical AI 챗봇 )
 
+<img width="1000" alt="i2r-shield-03 하드웨어 구조 및 핀맵: 서보, LED, 스위치, 마이크, 앰프, I2C, 전원 커넥터" src="https://github.com/kdi6033/i2r-05/blob/main/images/i2r-shield-03-pinmap.png?raw=true" />
+
+**i2r-shield-03 회로도** (KiCad)
+
+<img width="900" alt="i2r-shield-03 회로도 (KiCad): 서보, 앰프, 마이크, I2C, LED, 전원 커넥터" src="https://raw.githubusercontent.com/kdi6033/otto/main/images/otto-schematic.png" />
+
+> 회로도의 서보 커넥터 위에 적힌 글자(RL, RF, LL, LF)는 예전 이름입니다. 실제 연결은 **J8 = YL, J7 = YR, J6 = RL, J5 = RR** 입니다.
+
 > 단순히 모니터 속에 갇힌 챗봇이 아닙니다. 카메라/센서로 사람을 인식하고, 마이크로 명령을 이해하며, 스스로 말하고 기계(릴레이 등)를 조작하는 진짜 **'물리적 인공지능(Physical AI)'**을 아두이노(ESP32-S3)로 구현하는 프로젝트입니다.
 
 <img width="600" alt="i2r Shield V1" src="https://github.com/kdi6033/i2r-05/raw/main/images/ai_chatbot_pipeline.png?raw=true" />     
