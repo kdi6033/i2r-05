@@ -291,7 +291,7 @@ void flowingEffect() {
 
 **i2r-shield-03 회로도** (KiCad)
 
-<img width="900" alt="i2r-shield-03 회로도 (KiCad): 서보, 앰프, 마이크, I2C, LED, 전원 커넥터" src="https://raw.githubusercontent.com/kdi6033/otto/main/images/otto-schematic.png" />
+<img width="900" alt="i2r-shield-03 회로도 (KiCad): 서보, 앰프, 마이크, I2C, LED, 전원 커넥터" src="https://github.com/kdi6033/i2r-05/blob/main/images/i2r-shield-03-schematic.png?raw=true" />
 
 > 회로도의 서보 커넥터 위에 적힌 글자(RL, RF, LL, LF)는 예전 이름입니다. 실제 연결은 **J8 = YL, J7 = YR, J6 = RL, J5 = RR** 입니다.
 
@@ -304,6 +304,18 @@ void flowingEffect() {
 > step1: **내 음성을 구글 도움으로 문자로 만들고** (음성 인식 / STT)    
 > step2: **그 문자로 구글 AI에게 문자로 답변 받고** (대화형 AI / LLM)    
 > step3: **그 답변 문자를 구글 도움으로 음성으로 출력** (음성 합성 / TTS)
+
+**📂 예제 프로그램 받기**: 모든 예제는 [file/chatbot](https://github.com/kdi6033/i2r-05/tree/main/file/chatbot) 폴더에 있습니다.
+
+| 예제 | 하는 일 |
+|---|---|
+| [step1](https://github.com/kdi6033/i2r-05/tree/main/file/chatbot/step1) | 음성 인식(STT): 3초 녹음 → 글자 |
+| [step2](https://github.com/kdi6033/i2r-05/tree/main/file/chatbot/step2) | Gemini와 글로 대화 |
+| [step3](https://github.com/kdi6033/i2r-05/tree/main/file/chatbot/step3) | 한국어 음성 출력(TTS) |
+| [llm](https://github.com/kdi6033/i2r-05/tree/main/file/chatbot/llm) | 음성 대화 챗봇 (step1 + 2 + 3) |
+
+- Claude Code에서는 `https://github.com/kdi6033/i2r 읽고 i2r 개발을 도와줘. 챗봇 step1 올려 줘` 한 줄이면 받기, 컴파일, 업로드까지 합니다.
+- 예제의 `"여기에_API_키_입력"`에 내 Gemini API 키를 넣습니다. **키가 들어간 파일은 GitHub에 올리지 마세요.**
 
 ----
 
@@ -686,7 +698,7 @@ API 키 클릭
 
 ** 3. 🛠️ 해결 방안: 마이크 소음 감도(VAD) 설정 조율 **
 
-이 문제를 방지하기 위해 펌웨어([llm.ino](file:///d:/i2r/chatbot/llm/llm.ino))의 코드를 조율하여 잡음을 필터링하고 스스로 최적의 감도를 찾을 수 있도록 개선했습니다.
+이 문제를 방지하기 위해 펌웨어([llm.ino](file/chatbot/llm/llm.ino))의 코드를 조율하여 잡음을 필터링하고 스스로 최적의 감도를 찾을 수 있도록 개선했습니다.
 
 - ① 감지 임계값(Threshold) 상향 조정
 소음에는 반응하지 않고, 실제 사람의 목소리에만 반응하도록 감도 기준을 둔감하게 올렸습니다.
