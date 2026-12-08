@@ -2,6 +2,20 @@
 
 [← i2r-05 보드 안내로 돌아가기](../../README.md)
 
+<img width="600" alt="i2r-shield-04 보드: LCD 커넥터 J5, microSD 소켓, RS485 단자 J7, RS232 단자 J6, I2C 커넥터 J8 J9" src="https://github.com/kdi6033/i2r-05/blob/main/images/i2r-shield-04.jpg?raw=true" />
+
+i2r-05 보드 위에 끼워 3.5" 터치 LCD와 산업용 통신(RS485, RS232)을 쓰게 해 주는 실드입니다.
+
+| 보드 표시 | 부품 | 하는 일 |
+|---|---|---|
+| J5 LCD | LCD 커넥터 | 3.5" IPS 터치 LCD(ILI9488, XPT2046) 연결 |
+| (위 오른쪽) | microSD 소켓 | 파일 저장, 읽기 |
+| J7 RS485 (GND, B-, A+) | 단자대 | RS485 통신 |
+| SW1 | 딥 스위치 | RS485 단자 옆 설정 스위치 |
+| J6 RS232 (RX, TX) | 단자대 | RS232 통신 |
+| J8, J9 (SCL, SDA, 5V, GND) | 핀 헤더 | I²C 센서 연결 |
+| (위 가운데) | 만능 기판 구멍 | 부품을 직접 납땜해 기능 추가 |
+
 > ⚠️ **핀 확인 필요**: 이 문서는 예전 README 5장(3.5" IPS LCD HMI)과 7장(i2r-shield-04)을 합친 것입니다.
 > 두 장의 터치 핀이 서로 다르고(5장: TCS 14, TDO 15, IRQ 16 / 7장: TCS 7, TDO 6, IRQ 5),
 > 예제 `examples/hmi-i2r`, `examples/hmi-i2r-01`의 핀도 또 다릅니다. 실제 shield-04 보드의 핀으로 맞춰야 합니다.

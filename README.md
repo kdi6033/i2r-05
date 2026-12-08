@@ -293,7 +293,7 @@ i2r-05 보드 위에 끼워 기능을 더하는 보드입니다. 이름을 누�
 |:---:|---|---|---|
 | <img src="https://github.com/kdi6033/i2r-05/raw/main/images/i2r-shield-01-3.png?raw=true" width="160"> | [**i2r-shield-01**](shields/i2r-shield-01/README.md) | LED, 스위치, 가변저항, 부저, 조도, DHT11, LM35, RGB LED, 적외선 수신이 한 보드에. 납땜, 배선 없이 실험 | 아두이노 입문 실습 |
 | <img src="https://github.com/kdi6033/i2r-05/raw/main/images/i2r-shield-03-main-1000.jpg?raw=true" width="160"> | [**i2r-shield-03**](shields/i2r-shield-03/README.md) | 마이크(INMP441), 스피커 앰프(MAX98357A), 서보 커넥터. Google Gemini로 듣고 말하기 | AI 음성 챗봇, Physical AI |
-| - | [**i2r-shield-04**](shields/i2r-shield-04/README.md) | RS485, RS232 통신과 3.5" IPS 터치 LCD(ILI9488) | 산업용 HMI, PLC 화면 |
+| <img src="https://github.com/kdi6033/i2r-05/raw/main/images/i2r-shield-04.jpg?raw=true" width="160"> | [**i2r-shield-04**](shields/i2r-shield-04/README.md) | RS485, RS232 통신과 3.5" IPS 터치 LCD(ILI9488) | 산업용 HMI, PLC 화면 |
 
 - AI 챗봇 예제 모음과 Claude 작업 안내: [docs/chatbot.md](docs/chatbot.md)
 
