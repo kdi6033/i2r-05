@@ -1,7 +1,7 @@
 # AI 챗봇 키트 (i2r-05 + i2r-shield-03, Google Gemini)
 
 i2r-05 보드에 i2r-shield-03(마이크, 스피커)을 끼워 한국어로 말하고 듣는 챗봇을 만드는 예제 모음입니다.
-설명과 사진: https://github.com/kdi6033/i2r-05#-4-i2r-shield-03--google-llm-연동-physical-ai-챗봇-
+설명과 사진: [shields/i2r-shield-03/README.md](../shields/i2r-shield-03/README.md)
 
 폴더 구조 (i2r-plc, otto와 같음):
 
