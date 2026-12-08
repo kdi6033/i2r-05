@@ -299,7 +299,34 @@ i2r-05 보드 위에 끼워 기능을 더하는 보드입니다. 이름을 누�
 
 ## 📌 Gemini API 키 발급 방법
 
-AI 챗봇(i2r-shield-03)과 Otto 로봇 대화에 쓰는 Gemini API 키 받는 방법은 [i2r-shield-03 안내의 "Gemini API 키 발급 방법"](shields/i2r-shield-03/README.md#-gemini-api-키-발급-방법)으로 옮겼습니다.
+AI 챗봇(i2r-shield-03)과 Otto 로봇 대화에 쓰는 Gemini API 키를 받는 방법입니다.
+
+**🟢 1단계: Google AI Studio 접속**
+
+```
+https://aistudio.google.com
+```
+
+- Google 계정으로 로그인
+
+**🟢 2단계: API 키 발급**
+
+```
+왼쪽 사이드바 하단 → "Get API key" 클릭
+        ↓
+"새 API 키 만들기" 클릭
+        ↓
+키 이름: i2r-chatbot (원하는 이름)
+프로젝트: 새 프로젝트 만들기
+        ↓
+"키 만들기" 클릭
+        ↓
+AIzaSy... 로 시작하는 키 복사!
+```
+
+> ⚠️ **API 키는 절대 다른 사람과 공유하지 마세요!**
+
+👉 무료 사용 한도, Google Cloud 설정, 사용량 초과 때 할 일 같은 자세한 내용은 [i2r-shield-03 안내의 "Gemini API 키 발급 방법"](shields/i2r-shield-03/README.md#-gemini-api-키-발급-방법)을 보세요.
 
 ---
 

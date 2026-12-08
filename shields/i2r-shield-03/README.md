@@ -210,7 +210,7 @@ https://aistudio.google.com
 ```
 
 - Google 계정으로 로그인
-- 
+
 **🟢 2단계: API 키 발급**
 
 ```
